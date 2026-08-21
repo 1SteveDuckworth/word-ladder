@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Word Ladder</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --card: #ffffff;
+    --text: #1c1e21;
+    --muted: #6b7280;
+    --border: #e2e4e9;
+    --accent: #4f46e5;
+    --accent-text: #ffffff;
+    --good: #16a34a;
+    --good-bg: #dcfce7;
+    --bad: #dc2626;
+    --bad-bg: #fee2e2;
+    --tile-bg: #eef0f4;
+    --changed-bg: #fde68a;
+    --target-bg: #e0e7ff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16171b;
+      --card: #1f2126;
+      --text: #edeef0;
+      --muted: #9aa0aa;
+      --border: #2c2f36;
+      --accent: #818cf8;
+      --accent-text: #16171b;
+      --good: #4ade80;
+      --good-bg: #14351f;
+      --bad: #f87171;
+      --bad-bg: #3a1618;
+      --tile-bg: #2a2d34;
+      --changed-bg: #92700f;
+      --target-bg: #2a2b52;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    padding: 32px 16px 64px;
+  }
+  .wrap { width: 100%; max-width: 480px; }
+  h1 {
+    text-align: center;
+    font-size: 1.9rem;
+    margin: 0 0 4px;
+    letter-spacing: -0.02em;
+  }
+  .subtitle {
+    text-align: center;
+    color: var(--muted);
+    margin: 0 0 24px;
+    font-size: 0.95rem;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .info-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .info-row b { color: var(--text); }
+  .badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--tile-bg);
+    font-weight: 600;
+    color: var(--text);
+    font-size: 0.8rem;
+  }
+  .ladder {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+  .rung {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+  }
+  .tile {
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--tile-bg);
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 1.1rem;
+    text-transform: uppercase;
+    border: 1px solid var(--border);
+    animation: pop 0.18s ease;
+  }
+  .tile.changed { background: var(--changed-bg); border-color: transparent; }
+  .tile.target { background: var(--target-bg); }
+  .tile.solved { background: var(--good-bg); color: var(--good); border-color: transparent; }
+  .tile.revealed { opacity: 0.55; }
+  @keyframes pop {
+    from { transform: scale(0.85); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .target-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 0 14px;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+  form { display: flex; gap: 8px; margin-bottom: 12px; }
+  input[type=text] {
+    flex: 1;
+    padding: 11px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 1rem;
+    text-transform: lowercase;
+    outline: none;
+  }
+  input[type=text]:focus { border-color: var(--accent); }
+  button {
+    cursor: pointer;
+    border: none;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    padding: 11px 16px;
+    transition: opacity 0.15s ease;
+  }
+  button:hover { opacity: 0.85; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .primary { background: var(--accent); color: var(--accent-text); }
+  .actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .secondary {
+    background: var(--tile-bg);
+    color: var(--text);
+    flex: 1;
+    min-width: 100px;
+  }
+  .message {
+    min-height: 20px;
+    text-align: center;
+    font-size: 0.88rem;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .message.error { color: var(--bad); }
+  .message.win { color: var(--good); }
+  .footer-note {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.78rem;
+    margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Word Ladder</h1>
+  <p class="subtitle">Change one letter at a time to reach the target word.</p>
+
+  <div class="card">
+    <div class="info-row">
+      <span id="modeLabel" class="badge">Daily Puzzle</span>
+      <span>Moves: <b id="moveCount">0</b> &nbsp;/&nbsp; Par: <b id="parCount">-</b></span>
+    </div>
+
+    <div id="ladder" class="ladder"></div>
+
+    <div class="target-row">
+      <span>Target →</span>
+      <div id="targetTile" class="rung"></div>
+    </div>
+
+    <div class="message" id="message"></div>
+
+    <form id="guessForm" autocomplete="off">
+      <input type="text" id="guessInput" maxlength="8" placeholder="Type next word…" />
+      <button type="submit" class="primary">Add</button>
+    </form>
+
+    <div class="actions">
+      <button class="secondary" id="undoBtn">Undo</button>
+      <button class="secondary" id="giveUpBtn">Give Up</button>
+      <button class="secondary" id="randomBtn">Random Puzzle</button>
+      <button class="secondary" id="dailyBtn">Today's Puzzle</button>
+    </div>
+  </div>
+
+  <p class="footer-note">Every word in the chain must be a real word, exactly one letter different from the word before it.</p>
+</div>
+
+<script>
+const WORDS = ["able","acid","aged","airy","area","arms","army","atom","aunt","auto",
+"back","bail","bait","bake","bald","bale","ball","band","bane","bang","bank","bare","bark","barn","base","bash","bask","bass","bath","bead","beak","beam","bean","bear","beat","beef","been","beep","beer","bees","beet","bell","belt","bend","bent","best","bets","bike","bile","bill","bind","bird","bite","bits","blot","blow","blue","blur","boar","boat","body","boil","bold","bolt","bomb","bond","bone","bony","book","boom","boon","boot","bore","born","boss","bout","bowl","bows","boys","brag","bran","bray","bred","brew","brim","brow","buck","buds","buff","bugs","bulb","bulk","bull","bump","bunk","buns","burn","burp","bury","bush","bust","busy","buzz",
+"cabs","cage","cake","calf","call","calm","came","camp","cane","cape","card","care","carp","cars","cart","case","cash","cast","cats","cave","cell","cent","chap","chat","chef","chew","chin","chip","chop","city","clad","clam","clan","clap","claw","clay","clip","clog","clot","club","clue","coal","coat","code","coil","coin","coke","cold","come","cone","cook","cool","cope","copy","cord","core","cork","corn","cost","cove","crab","crag","cram","crib","crop","crow","cube","cued","cues","cuff","cull","cult","cups","curb","curd","cure","curl","curs","cute",
+"dabs","dads","daft","dale","dame","damp","dams","dank","dare","dark","darn","dart","dash","data","date","dawn","days","dead","deaf","deal","dean","dear","debt","deck","deed","deep","deer","dell","demo","dens","dent","deny","desk","dial","dice","dick","dies","diet","digs","dill","dime","dine","ding","dips","dire","dirt","dish","disk","dive","dock","does","dogs","doll","dome","done","doom","door","dope","dose","dote","dots","dove","down","doze","drag","dram","draw","drew","drip","drop","drug","drum","dual","duck","duct","dude","duds","duel","dues","duet","duke","dull","duly","dumb","dump","dune","dung","dunk","dusk","dust","duty",
+"each","earl","earn","ears","ease","east","easy","eats","echo","edge","edgy","edit","eels","eggs","elks","elms","else","emit","ends","envy","eons","epic","eras","errs","etch","even","ever","evil","exam","exit","eyed","eyes",
+"face","fact","fade","fads","fail","fair","fake","fall","fame","fang","fans","fare","farm","fast","fate","fats","fawn","fear","feat","feed","feel","fees","feet","fell","felt","fend","fern","fibs","file","fill","film","find","fine","fins","fire","firm","fish","fist","fits","five","flag","flap","flat","flaw","flea","fled","flee","flew","flex","flip","flit","flop","flow","foal","foam","foes","fold","folk","fond","font","food","fool","foot","ford","fore","fork","form","fort","foul","four","fowl","foxy","fray","free","fret","frog","from","fuel","full","fume","fund","funk","furl","furs","fury","fuse","fuss","fuzz",
+"gain","gait","gala","gale","gall","game","gang","gape","gaps","garb","gash","gasp","gate","gave","gaze","gear","geek","gems","gene","gent","germ","gets","gift","gild","gill","gilt","girl","give","glad","glee","glen","glow","glue","glum","glut","goad","goal","goat","goes","gold","golf","gone","gong","good","goof","goon","gore","gory","gosh","gown","grab","grad","gray","grew","grey","grid","grim","grin","grip","grit","grow","grub","gulf","gull","gulp","gums","gush","gust","guts","guys","gyms",
+"hail","hair","half","hall","halo","halt","hand","hang","hard","hare","hark","harm","harp","hash","hate","hats","haul","have","hawk","haze","hazy","head","heal","heap","hear","heat","heed","heel","heir","held","hell","helm","help","hemp","hens","herb","herd","here","hero","hers","hide","high","hike","hill","hilt","hind","hint","hips","hire","hiss","hits","hive","hoax","hobo","hock","hoed","hoes","hogs","hold","hole","holy","home","hone","honk","hood","hoof","hook","hoop","hoot","hope","horn","hose","host","hour","howl","hued","hues","hugs","hula","hulk","hull","hump","hums","hung","hunk","hunt","hurl","hurt","hush","husk","huts","hymn",
+"iced","ices","icon","idea","idle","idly","idol","inch","info","inks","inns","into","ions","iota","iris","iron","isle","itch","item",
+"jabs","jade","jail","jars","java","jaws","jazz","jean","jeep","jeer","jest","jets","jibe","jigs","jilt","jinx","jive","jobs","jock","jogs","join","joke","jolt","josh","jots","jowl","joys","judo","jugs","jump","junk","jury","just","jute",
+"keel","keen","keep","kegs","kelp","kept","keys","kick","kids","kill","kiln","kilo","kilt","kind","king","kink","kiss","kite","kits","kiwi","knee","knew","knit","knot","know",
+"lace","lack","lacy","lads","lady","lags","laid","lain","lair","lake","lamb","lame","lamp","land","lane","laps","lard","lark","lash","lass","last","late","lath","lava","lawn","laws","lays","lead","leaf","leak","lean","leap","left","legs","lend","lens","lent","less","lest","lets","levy","liar","lice","lick","lids","lied","lien","lies","lieu","life","lift","like","lily","lima","limb","lime","limo","limp","line","link","lint","lion","lips","lisp","list","live","load","loaf","loan","lobe","lock","loft","logo","logs","loin","loll","lone","long","look","loom","loon","loop","loot","lord","lore","lose","loss","lost","lots","loud","love","luck","lull","lump","lung","lure","lurk","lush","lust","lute","lynx","lyre",
+"mace","made","magi","maid","mail","maim","main","make","male","mall","malt","mama","mane","many","maps","mare","mark","mars","mart","mash","mask","mass","mast","mate","math","mats","maul","maze","mead","meal","mean","meat","meds","meek","meet","meld","melt","memo","mend","menu","mesh","mess","mice","mild","mile","milk","mill","mime","mind","mine","mini","mint","mire","miss","mist","mite","moan","moat","mock","mode","mold","mole","moms","monk","mood","moon","moor","moot","mope","more","moss","most","moth","move","mown","much","muck","muff","mugs","mule","mull","mums","muse","mush","musk","must","mute","mutt","myth",
+"nabs","nags","naps","navy","near","neat","neck","need","nerd","nest","nets","news","next","nice","nick","nine","nips","node","none","nook","noon","norm","nose","note","noun","nova","nude","nuke","null","numb","nuns","nuts",
+"oaks","oath","obey","odds","odor","oils","oily","okay","omen","once","ones","only","onto","onyx","ooze","opal","open","opts","oral","orbs","ores","oust","outs","oval","oven","over","owed","owes","owls","owns",
+"pace","pack","pact","pads","page","paid","pail","pain","pair","pale","palm","pals","pane","pang","pans","pant","papa","pare","park","part","pass","past","path","pats","pave","pawn","paws","peak","peal","pear","peas","peat","peck","peel","peer","pegs","pelt","pens","peon","perk","pest","pets","pier","pigs","pike","pile","pill","pine","ping","pink","pins","pint","pipe","pity","plan","play","plea","plod","plop","plot","plow","ploy","plug","plum","plus","poem","poet","poke","pole","poll","polo","pomp","pond","pony","pool","poor","pops","pore","pork","port","pose","posh","post","posy","pour","pout","pray","prep","prey","prim","prod","prom","prop","prow","pubs","puck","puff","pull","pulp","puma","pump","punk","puns","punt","pupa","pups","pure","push","puts",
+"quay","quid","quip","quit","quiz",
+"race","rack","raft","rage","raid","rail","rain","rake","ramp","rams","rang","rank","rant","rape","rare","rash","rate","rats","rave","rays","read","real","ream","reap","rear","redo","reed","reef","reel","rein","rely","rend","rent","rest","rice","rich","rick","ride","rife","rift","rigs","rile","rill","rime","rims","rind","ring","rink","riot","ripe","rips","rise","risk","rite","road","roam","roar","robe","robs","rock","rode","rods","roil","role","roll","romp","roof","rook","room","root","rope","rose","rosy","rote","rots","rout","rove","rows","ruby","rude","rues","ruff","rugs","ruin","rule","rump","rune","rung","runs","runt","ruse","rush","rust","ruts",
+"sack","safe","saga","sage","said","sail","sake","sale","salt","same","sand","sane","sang","sank","sans","saps","sash","sass","save","saws","says","scab","scam","scan","scar","scat","scow","scum","seal","seam","sear","seas","seat","sect","seed","seek","seem","seen","seep","sees","self","sell","send","sent","sera","serf","sets","sewn","sews","shad","sham","shed","shim","shin","ship","shod","shoe","shoo","shop","shot","show","shun","shut","sick","side","sift","sigh","sign","silk","sill","silo","silt","sing","sink","sins","sips","sire","sirs","site","sits","size","skew","skid","skim","skin","skip","skit","slab","slam","slap","slat","slaw","slay","sled","slew","slid","slim","slip","slit","slob","slog","slop","slot","slow","slug","slum","slur","smog","smug","snag","snap","snip","snob","snow","snub","snug","soak","soap","soar","sobs","sock","soda","sofa","soft","soil","sold","sole","solo","some","song","sons","soon","soot","sore","sort","soul","soup","sour","sown","sows","spam","span","spar","spas","spat","spay","spec","sped","spew","spin","spit","spot","spry","spud","spun","spur","stab","stag","star","stat","stay","stem","step","stew","stir","stop","stow","stub","stud","stun","such","suck","suds","sued","sues","suet","suit","sulk","sums","sung","sunk","suns","sure","surf","swab","swag","swam","swan","swap","swat","sway","swig","swim","swum","sync",
+"tabs","tack","taco","tact","tags","tail","take","tale","talk","tall","tame","tank","tans","tape","taps","tare","tarp","tars","tart","task","tats","taut","taxi","teak","teal","team","tear","teas","tech","teem","teen","tell","temp","tend","tens","tent","term","tern","test","text","than","that","thaw","thee","them","then","they","thin","this","thou","thud","thug","thus","tick","tide","tidy","tied","tier","ties","tile","till","tilt","time","tine","tint","tiny","tips","tire","toad","toed","toes","toga","togs","toil","told","toll","tomb","tone","tong","took","tool","toot","tops","tore","torn","toss","tote","tots","tour","tout","town","tows","toys","trap","tray","tree","trek","trim","trio","trip","trod","trot","true","tuba","tube","tubs","tuck","tuft","tugs","tuna","tune","turf","turn","tusk","tutu","twig","twin","tyke","type",
+"ugly","undo","unit","upon","urge","urns","used","user","uses",
+"vain","vale","vamp","vane","vans","vary","vase","vast","vats","veal","veer","veil","vein","vend","vent","verb","very","vest","veto","vets","vial","vibe","vice","view","vile","vine","visa","void","volt","vote","vows",
+"wade","wads","waft","wage","wags","wail","wait","wake","walk","wall","wand","wane","want","ward","ware","warm","warn","wars","wart","wary","wash","wasp","watt","wave","wavy","ways","weak","wear","webs","weed","week","weep","weld","well","welt","went","wept","were","west","wets","wham","what","when","whet","whim","whip","whir","whiz","whoa","whom","wick","wide","wife","wigs","wild","will","wilt","wily","wimp","wind","wine","wing","wink","wins","wipe","wire","wise","wish","wisp","with","wits","woes","woke","wolf","womb","wont","wood","wool","word","wore","work","worm","worn","wove","wrap","wren","writ",
+"yack","yaks","yams","yank","yard","yarn","yawn","yaws","yeah","year","yell","yelp","yens","yews","yolk","yore","your","yowl","yuck","yule",
+"zaps","zeal","zebu","zero","zest","zinc","zing","zips","zone","zoom"];
+
+const WORD_SET = new Set(WORDS);
+
+function oneLetterDiff(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) diff++;
+    if (diff > 1) return false;
+  }
+  return diff === 1;
+}
+
+// Build adjacency graph grouped by length + wildcard buckets for speed.
+const byLength = {};
+for (const w of WORDS) {
+  (byLength[w.length] = byLength[w.length] || []).push(w);
+}
+const adjacency = new Map();
+function neighborsOf(word) {
+  if (adjacency.has(word)) return adjacency.get(word);
+  const pool = byLength[word.length] || [];
+  const list = pool.filter(w => w !== word && oneLetterDiff(word, w));
+  adjacency.set(word, list);
+  return list;
+}
+
+function bfsPath(start, target) {
+  if (start === target) return [start];
+  const visited = new Set([start]);
+  const queue = [[start]];
+  while (queue.length) {
+    const path = queue.shift();
+    const last = path[path.length - 1];
+    for (const n of neighborsOf(last)) {
+      if (visited.has(n)) continue;
+      visited.add(n);
+      const newPath = [...path, n];
+      if (n === target) return newPath;
+      queue.push(newPath);
+    }
+  }
+  return null;
+}
+
+function mulberry32(seed) {
+  return function () {
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function hashString(s) {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) { h = (h * 31 + s.charCodeAt(i)) | 0; }
+  return h;
+}
+
+function pickRandom(rng, arr) {
+  return arr[Math.floor(rng() * arr.length)];
+}
+
+// Generate a puzzle: pick a start word, BFS distances, choose a target at a
+// pleasant distance (3-6 moves), fall back to widening the range if needed.
+function generatePuzzle(rng, length) {
+  const pool = byLength[length].filter(w => neighborsOf(w).length > 0);
+  let attempts = 0;
+  while (attempts < 200) {
+    attempts++;
+    const start = pickRandom(rng, pool);
+    const dist = new Map([[start, 0]]);
+    const queue = [start];
+    while (queue.length) {
+      const cur = queue.shift();
+      const d = dist.get(cur);
+      if (d >= 8) continue;
+      for (const n of neighborsOf(cur)) {
+        if (!dist.has(n)) { dist.set(n, d + 1); queue.push(n); }
+      }
+    }
+    for (const [minD, maxD] of [[3, 6], [2, 7], [2, 8]]) {
+      const candidates = [...dist.entries()].filter(([w, d]) => d >= minD && d <= maxD).map(([w]) => w);
+      if (candidates.length) {
+        const target = pickRandom(rng, candidates);
+        return { start, target, par: dist.get(target) };
+      }
+    }
+  }
+  // fallback: any two connected words
+  const start = pool[0];
+  return { start, target: neighborsOf(start)[0], par: 1 };
+}
+
+function dailySeed() {
+  const now = new Date();
+  const dateStr = now.getFullYear() + '-' + (now.getMonth() + 1) + '-' + now.getDate();
+  return { seed: hashString(dateStr), dateStr };
+}
+
+function puzzleNumber() {
+  const epoch = Date.UTC(2026, 0, 1);
+  const now = new Date();
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.floor((today - epoch) / 86400000) + 1;
+}
+
+// ---- Game state ----
+let state = {
+  start: '', target: '', par: 0, chain: [], solved: false, revealed: false, mode: 'daily'
+};
+
+const ladderEl = document.getElementById('ladder');
+const targetTileEl = document.getElementById('targetTile');
+const messageEl = document.getElementById('message');
+const moveCountEl = document.getElementById('moveCount');
+const parCountEl = document.getElementById('parCount');
+const modeLabelEl = document.getElementById('modeLabel');
+const guessForm = document.getElementById('guessForm');
+const guessInput = document.getElementById('guessInput');
+
+function renderTiles(container, word, opts = {}) {
+  container.innerHTML = '';
+  for (let i = 0; i < word.length; i++) {
+    const tile = document.createElement('div');
+    tile.className = 'tile';
+    tile.textContent = word[i];
+    if (opts.changedIndex === i) tile.classList.add('changed');
+    if (opts.target) tile.classList.add('target');
+    if (opts.solved) tile.classList.add('solved');
+    if (opts.revealed) tile.classList.add('revealed');
+    container.appendChild(tile);
+  }
+  return container;
+}
+
+function changedIndex(prev, cur) {
+  for (let i = 0; i < prev.length; i++) if (prev[i] !== cur[i]) return i;
+  return -1;
+}
+
+function render() {
+  ladderEl.innerHTML = '';
+  state.chain.forEach((word, idx) => {
+    const rung = document.createElement('div');
+    rung.className = 'rung';
+    const isLast = idx === state.chain.length - 1;
+    const isSolvedWord = state.solved && word === state.target;
+    const opts = {};
+    if (idx > 0) opts.changedIndex = changedIndex(state.chain[idx - 1], word);
+    if (isSolvedWord) opts.solved = true;
+    if (state.revealed && idx > state.revealIndexBoundary) opts.revealed = true;
+    renderTiles(rung, word, opts);
+    ladderEl.appendChild(rung);
+  });
+  renderTiles(targetTileEl, state.target, { target: !state.solved, solved: state.solved });
+
+  moveCountEl.textContent = Math.max(0, state.chain.length - 1);
+  parCountEl.textContent = state.par;
+  modeLabelEl.textContent = state.mode === 'daily' ? `Daily Puzzle #${puzzleNumber()}` : 'Free Play';
+
+  guessInput.disabled = state.solved || state.revealed;
+  guessForm.querySelector('button').disabled = state.solved || state.revealed;
+  document.getElementById('undoBtn').disabled = state.chain.length <= 1 || state.solved || state.revealed;
+  document.getElementById('giveUpBtn').disabled = state.solved || state.revealed;
+}
+
+function setMessage(text, type) {
+  messageEl.textContent = text || '';
+  messageEl.className = 'message' + (type ? ' ' + type : '');
+}
+
+function startPuzzle(mode) {
+  let start, target, par;
+  if (mode === 'daily') {
+    const { seed } = dailySeed();
+    const rng = mulberry32(seed);
+    ({ start, target, par } = generatePuzzle(rng, 4));
+  } else {
+    const rng = Math.random;
+    ({ start, target, par } = generatePuzzle(rng, 4));
+  }
+  state = { start, target, par, chain: [start], solved: false, revealed: false, mode, revealIndexBoundary: 0 };
+  setMessage('');
+  render();
+  guessInput.value = '';
+  guessInput.focus();
+}
+
+guessForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (state.solved || state.revealed) return;
+  const word = guessInput.value.trim().toLowerCase();
+  const last = state.chain[state.chain.length - 1];
+
+  if (!word) return;
+  if (word.length !== state.target.length) {
+    setMessage(`Word must be ${state.target.length} letters.`, 'error');
+    return;
+  }
+  if (!WORD_SET.has(word)) {
+    setMessage(`"${word}" isn't in the word list.`, 'error');
+    return;
+  }
+  if (state.chain.includes(word)) {
+    setMessage(`You already used "${word}".`, 'error');
+    return;
+  }
+  if (!oneLetterDiff(last, word)) {
+    setMessage('Change exactly one letter from the previous word.', 'error');
+    return;
+  }
+
+  state.chain.push(word);
+  guessInput.value = '';
+  setMessage('');
+
+  if (word === state.target) {
+    state.solved = true;
+    const moves = state.chain.length - 1;
+    if (moves <= state.par) {
+      setMessage(`Solved in ${moves} moves — par or better! 🎉`, 'win');
+    } else {
+      setMessage(`Solved in ${moves} moves (par ${state.par}). 🎉`, 'win');
+    }
+  }
+  render();
+});
+
+document.getElementById('undoBtn').addEventListener('click', () => {
+  if (state.chain.length > 1 && !state.solved && !state.revealed) {
+    state.chain.pop();
+    setMessage('');
+    render();
+  }
+});
+
+document.getElementById('giveUpBtn').addEventListener('click', () => {
+  if (state.solved || state.revealed) return;
+  const last = state.chain[state.chain.length - 1];
+  const path = bfsPath(last, state.target);
+  if (path) {
+    state.revealIndexBoundary = state.chain.length - 1;
+    state.chain.push(...path.slice(1));
+    state.revealed = true;
+    setMessage(`Solution revealed — the shortest path from here was ${path.length - 1} moves.`, '');
+  } else {
+    setMessage('No path found from the current word — try Undo.', 'error');
+  }
+  render();
+});
+
+document.getElementById('randomBtn').addEventListener('click', () => startPuzzle('random'));
+document.getElementById('dailyBtn').addEventListener('click', () => startPuzzle('daily'));
+
+startPuzzle('daily');
+</script>
+</body>
+</html>
